@@ -247,7 +247,23 @@ button, input, select { font: inherit; color: inherit; }
 .entry:last-child { border-bottom: 1px solid var(--rule); }
 .entry .e-name { font-weight: 500; overflow-wrap: anywhere; }
 .entry .e-meta { grid-column: 1; font-size: 13px; color: var(--muted); }
-.entry .e-del { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.entry .e-comment { grid-column: 1; margin: 3px 0 0; font-size: 13.5px; font-style: italic; overflow-wrap: anywhere; white-space: pre-line; }
+.e-stars { margin-left: 7px; color: #c98a17; font-size: 13px; letter-spacing: 1px; white-space: nowrap; font-style: normal; text-decoration: none; display: inline-block; }
+.stars { display: flex; gap: 6px; }
+.star-btn {
+  width: 42px; height: 42px; display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--rule); border-radius: 5px; background: var(--raised);
+  font-size: 22px; line-height: 1; color: var(--zone-off); cursor: pointer;
+}
+.star-btn:hover { border-color: var(--ink); }
+.star-btn[aria-pressed="true"] { color: #c98a17; border-color: #c98a17; }
+.field textarea {
+  width: 100%; min-height: 76px; padding: 9px 11px; font: inherit; font-size: 15px; resize: vertical;
+  background: var(--raised); border: 1px solid var(--rule); border-radius: 5px; color: var(--ink);
+}
+.field textarea::placeholder { color: var(--muted); }
+.topbar { display: none; }
+.entry .e-del { grid-row: 1 / span 3; grid-column: 2; align-self: center; }
 .e-del button { font-size: 12.5px; padding: 3px 9px; min-height: 28px; }
 .e-link { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .e-link:hover { text-decoration-color: currentColor; }
@@ -340,8 +356,8 @@ dialog::backdrop { background: var(--scrim); }
 .top li:last-child { border-bottom: 1px solid var(--rule); }
 .top .n { margin-left: auto; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .journal .entry { grid-template-columns: 92px 1fr auto; }
-.journal .entry .e-date { grid-row: 1 / span 2; font-size: 13px; color: var(--muted); padding-top: 2px; }
-.journal .entry .e-name, .journal .entry .e-meta { grid-column: 2; }
+.journal .entry .e-date { grid-row: 1 / span 3; font-size: 13px; color: var(--muted); padding-top: 2px; }
+.journal .entry .e-name, .journal .entry .e-meta, .journal .entry .e-comment { grid-column: 2; }
 .journal .entry .e-del { grid-column: 3; }
 .s-empty { color: var(--muted); font-size: 14px; margin: 0; }
 
@@ -352,6 +368,13 @@ dialog::backdrop { background: var(--scrim); }
   .panel { border-left: 0; border-top: 1px solid var(--rule); }
   .detail { overflow: visible; }
   .masthead { display: none; }
+  .topbar { display: block; background: var(--panel); border-bottom: 1px solid var(--rule); text-align: center; }
+  .topbar h1 {
+    margin: 0; padding: 14px 16px 11px; font-family: var(--serif); font-weight: 600;
+    font-size: 23px; line-height: 1; letter-spacing: 0.09em; text-transform: uppercase;
+  }
+  .topbar .rule { display: flex; }
+  .topbar .rule span { flex: 1; height: 3px; }
   .actions { top: 12px; left: 12px; }
   .readout { left: 66px; }
   .s-grid { grid-template-columns: 1fr; }
@@ -361,10 +384,12 @@ dialog::backdrop { background: var(--scrim); }
   .actions .btn .lbl { display: none; }
   .actions .btn.primary .lbl { display: inline; }
   .row2 { grid-template-columns: 1fr; gap: 0; }
+  .regrow summary { grid-template-columns: 12px minmax(0, 1fr) 56px auto; gap: 4px 10px; }
+  .regrow .ct { min-width: 0; }
   .journal .entry { grid-template-columns: 1fr auto; }
   .journal .entry .e-date { grid-row: auto; grid-column: 1; padding: 0; }
-  .journal .entry .e-name, .journal .entry .e-meta { grid-column: 1; }
-  .journal .entry .e-del { grid-column: 2; grid-row: 1 / span 3; }
+  .journal .entry .e-name, .journal .entry .e-meta, .journal .entry .e-comment { grid-column: 1; }
+  .journal .entry .e-del { grid-column: 2; grid-row: 1 / span 4; }
 }
 @media (prefers-reduced-motion: reduce) {
   .z, .readout, .toast, .masthead { transition: none; }
@@ -374,6 +399,10 @@ dialog::backdrop { background: var(--scrim); }
 </head>
 <body>
 <div class="app" id="mapView">
+  <header class="topbar">
+    <h1>La France des vins</h1>
+    <div class="rule" id="rule2"></div>
+  </header>
   <main class="stage" aria-label="Carte des zones viticoles">
     <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte de France des zones viticoles">
       <rect class="sea" x="-2000" y="-2000" width="6000" height="6000"/>
@@ -498,6 +527,18 @@ dialog::backdrop { background: var(--scrim); }
         </label>
         <label class="field"><span>Date</span><input id="fDate" type="date"></label>
       </div>
+      <div class="field">
+        <span id="fNoteLbl">Note <small>(facultatif)</small></span>
+        <div class="stars" id="fNote" role="group" aria-labelledby="fNoteLbl">
+          <button type="button" class="star-btn" data-v="1" aria-label="1 étoile" aria-pressed="false">★</button>
+          <button type="button" class="star-btn" data-v="2" aria-label="2 étoiles" aria-pressed="false">★</button>
+          <button type="button" class="star-btn" data-v="3" aria-label="3 étoiles" aria-pressed="false">★</button>
+        </div>
+      </div>
+      <label class="field">
+        <span>Commentaire <small>(facultatif)</small></span>
+        <textarea id="fCom" rows="3" maxlength="500" placeholder="Fruité, belle longueur, à racheter…"></textarea>
+      </label>
       <p class="err" id="fErr" hidden></p>
     </div>
     <div class="dlg-foot">
@@ -832,6 +873,7 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
   // ---------- Carte
   const rule = $("rule");
   regions.forEach(r => { const s = el("span"); s.style.background = r.c; rule.appendChild(s); });
+  regions.forEach(r => { const s = el("span"); s.style.background = r.c; $("rule2").appendChild(s); });
   const gZones = $("zones"), gZl = $("zlabels"), gRl = $("rlabels");
   const zEl = {}, zLab = {};
   zones.forEach((z, i) => {
@@ -908,6 +950,19 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
     if (e.date) parts.push(fmtDate(e.date));
     return parts.filter(Boolean).join(", ");
   }
+  function starSpan(e) {
+    const n = Math.max(0, Math.min(3, Math.round(+e.note || 0)));
+    if (!n) return null;
+    const s = el("span", "e-stars", "★".repeat(n) + "☆".repeat(3 - n));
+    s.setAttribute("aria-label", n + (n > 1 ? " étoiles" : " étoile") + " sur 3");
+    s.setAttribute("role", "img");
+    return s;
+  }
+  function decorate(li, nameEl, e) {
+    const st = starSpan(e);
+    if (st) nameEl.appendChild(st);
+    if (e.commentaire) li.appendChild(el("p", "e-comment", String(e.commentaire)));
+  }
   function sortEntries(list) {
     return list.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
   }
@@ -929,6 +984,7 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
           if (e.zone && zoneById[e.zone]) nm.addEventListener("click", () => select(e.zone, { zoom: true }));
           else nm.disabled = true;
           li.append(nm, el("span", "e-meta", entryMeta(e, true)));
+          decorate(li, nm, e);
           ul.appendChild(li);
         });
         sec.appendChild(ul);
@@ -988,7 +1044,9 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
       const ul = el("ul", "entries");
       list.forEach(e => {
         const li = el("li", "entry");
-        li.append(el("span", "e-name", e.domaine), el("span", "e-meta", entryMeta(e, false)));
+        const nmz = el("span", "e-name", e.domaine);
+        li.append(nmz, el("span", "e-meta", entryMeta(e, false)));
+        decorate(li, nmz, e);
         const del = el("span", "e-del");
         del.appendChild(confirmButton("Supprimer", "Confirmer", () => deleteEntry(e.id)));
         li.appendChild(del);
@@ -1249,8 +1307,16 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
     const exact = index.find(it => it.key === k && it.kind !== "region");
     if (exact) setTarget({ zone: exact.zone, region: exact.region, label: exact.label }); else setTarget(null);
   });
+  let note = 0;
+  const starBtns = [...document.querySelectorAll("#fNote .star-btn")];
+  function setNote(n) {
+    note = n;
+    starBtns.forEach(b => b.setAttribute("aria-pressed", +b.dataset.v <= n ? "true" : "false"));
+  }
+  starBtns.forEach(b => b.addEventListener("click", () => setNote(note === +b.dataset.v ? 0 : +b.dataset.v)));
   function openAdd(pre = {}) {
     $("addForm").reset();
+    setNote(0);
     $("fDate").value = today();
     $("aiOut").hidden = true; $("aiOut").innerHTML = "";
     fErr.hidden = true;
@@ -1278,6 +1344,8 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
       appellation: (fApp.value.trim() || target.label).slice(0, 120),
       zone: target.zone || null,
       region: target.region,
+      note: note,
+      commentaire: $("fCom").value.trim().slice(0, 500),
       createdAt: Date.now(),
     };
     addEntry(entry);
@@ -1457,6 +1525,7 @@ const DATA = {"vb":[0,0,1250.0,1140.0],"fb":[61.7,39.6,1202.4,1100.3],"france":"
         const where = e.zone && zoneById[e.zone] ? zoneById[e.zone].n + ", " + rn
           : [e.appellation, norm(e.appellation || "") === norm(rn) ? "" : rn].filter(Boolean).join(", ");
         li.append(nm, el("span", "e-meta", [meta, e.couleur && COLORS[e.couleur] ? COLORS[e.couleur][0].toLowerCase() : "", where].filter(Boolean).join(", ")));
+        decorate(li, nm, e);
         const del = el("span", "e-del"); del.appendChild(confirmButton("Supprimer", "Confirmer", () => deleteEntry(e.id)));
         li.appendChild(del);
         ul.appendChild(li);
